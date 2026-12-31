@@ -1,0 +1,83 @@
+name: PR Convention Check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  check-pr:
+    name: Check PR conventions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kiểm tra tên nhánh, tiêu đề PR và 5 mục nội dung
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PYTHONUTF8: "1"
+        run: |
+          python3 - <<'EOF'
+          import os
+          import re
+          import sys
+
+          head_ref = os.environ.get("HEAD_REF", "").strip()
+          pr_title = os.environ.get("PR_TITLE", "").strip()
+          pr_body = os.environ.get("PR_BODY", "")
+          pr_body_lower = pr_body.lower()
+
+          errors = []
+
+          # 1. Kiểm tra tên nhánh: sv/<initials>/w<NN>
+          branch_pattern = re.compile(r"^sv/[A-Za-z0-9_-]+/w\d{2}$")
+          if branch_pattern.match(head_ref):
+              print(f"[PASS] Tên nhánh hợp lệ: {head_ref}")
+          else:
+              msg = (
+                  f"[FAIL] Tên nhánh không đúng định dạng 'sv/<initials>/w<NN>' "
+                  f"(ví dụ: sv/en/w02). Hiện tại: '{head_ref}'"
+              )
+              print(msg)
+              errors.append(msg)
+
+          # 2. Kiểm tra tiêu đề PR: [K65-XX] WNN — nội dung
+          title_pattern = re.compile(r"^\[K65-[A-Za-z0-9]+\]\s+W\d{2}\s+[—–-]\s+\S+")
+          if title_pattern.match(pr_title):
+              print(f"[PASS] Tiêu đề PR hợp lệ: {pr_title}")
+          else:
+              msg = (
+                  "[FAIL] Tiêu đề PR không đúng định dạng "
+                  "'[K65-XX] WNN — cập nhật module/kết quả chính' "
+                  f"(chấp nhận —, –, hoặc -). Hiện tại: '{pr_title}'"
+              )
+              print(msg)
+              errors.append(msg)
+
+          # 3. Kiểm tra 5 mục bắt buộc trong nội dung PR
+          required_sections = [
+              "đã cập nhật",
+              "bằng chứng",
+              "kết quả",
+              "vướng",
+              "ai hỗ trợ",
+          ]
+          missing_sections = [s for s in required_sections if s not in pr_body_lower]
+          if not missing_sections:
+              print("[PASS] Nội dung PR có đủ 5 mục bắt buộc.")
+          else:
+              msg = (
+                  "[FAIL] Nội dung PR còn thiếu các mục bắt buộc: "
+                  + ", ".join(missing_sections)
+              )
+              print(msg)
+              errors.append(msg)
+
+          if errors:
+              print("\nTổng kết: Chưa đạt quy chuẩn PR của GVHD. Vui lòng cập nhật và thử lại.")
+              sys.exit(1)
+
+          print("\nTổng kết: Tất cả kiểm tra quy chuẩn PR đều đạt.")
+          EOF

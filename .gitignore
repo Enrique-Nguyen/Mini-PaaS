@@ -1,0 +1,25 @@
+# Office temp / lock files
+~$*.doc
+~$*.docx
+~$*.ppt
+~$*.pptx
+~$*.xls
+~$*.xlsx
+
+# Archive files
+*.zip
+*.rar
+*.7z
+*.tar.gz
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+
+# Secrets / local environment
+.env
+.env.local
+.env.*.local
